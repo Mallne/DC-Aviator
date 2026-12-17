@@ -3,6 +3,7 @@
 agp = "9.5.3"
 # @keep
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 # @keep
 android-minSdk = "24"
 antlr = "1.0.14"
