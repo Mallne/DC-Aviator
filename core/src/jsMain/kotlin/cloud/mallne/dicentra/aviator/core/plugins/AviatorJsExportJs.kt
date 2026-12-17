@@ -1,4 +1,4 @@
-@file:OptIn(kotlin.js.ExperimentalJsExport::class)
+@file:OptIn(ExperimentalJsExport::class)
 
 package cloud.mallne.dicentra.aviator.core.plugins
 
