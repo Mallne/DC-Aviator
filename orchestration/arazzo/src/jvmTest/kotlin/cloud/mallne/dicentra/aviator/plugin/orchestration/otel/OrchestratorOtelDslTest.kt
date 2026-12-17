@@ -13,7 +13,6 @@ import io.opentelemetry.kotlin.OpenTelemetry
 import io.opentelemetry.kotlin.attributes.AnyValue
 import io.opentelemetry.kotlin.attributes.AttributesMutator
 import io.opentelemetry.kotlin.config.ConfigProvider
-import io.opentelemetry.kotlin.factory.ContextFactory
 import io.opentelemetry.kotlin.logging.LoggerProvider
 import io.opentelemetry.kotlin.metrics.MeterProvider
 import io.opentelemetry.kotlin.propagation.TextMapPropagator
@@ -37,7 +36,7 @@ class OrchestratorOtelDslTest {
                     attributes: (AttributesMutator.() -> Unit)?): Tracer = object : Tracer {
                     override fun enabled() = true
                     override fun startSpan(name: String, parentContext: io.opentelemetry.kotlin.context.Context?,
-                        spanKind: SpanKind, startTimestamp: Long?, action: (SpanCreationAction.() -> Unit)?): Span {
+                        spanKind: SpanKind, startTimestamp: Long, spanType: String?, action: (SpanCreationAction.() -> Unit)?): Span {
                         started += name
                         return RecordingSpan { ended += name }
                     }
@@ -46,7 +45,6 @@ class OrchestratorOtelDslTest {
             override val loggerProvider: LoggerProvider get() = error("unused")
             override val meterProvider: MeterProvider get() = error("unused")
             override val configProvider: ConfigProvider get() = error("unused")
-            override val context: ContextFactory get() = error("unused")
             override val propagator: TextMapPropagator get() = error("unused")
         }
         val identity = ConstituentIdentity(ServiceLocator("weather>get"), "provider", "source", "revision", "forecast")
@@ -82,7 +80,7 @@ private class RecordingSpan(private val onEnd: () -> Unit) : Span {
     override fun end() = onEnd()
     override fun end(timestamp: Long) = onEnd()
     override fun addLink(spanContext: SpanContext, attributes: (AttributesMutator.() -> Unit)?) = Unit
-    override fun addEvent(name: String, timestamp: Long?, attributes: (AttributesMutator.() -> Unit)?) = Unit
+    override fun addEvent(name: String, timestamp: Long, attributes: (AttributesMutator.() -> Unit)?) = Unit
     override fun setBooleanAttribute(key: String, value: Boolean) = Unit
     override fun setStringAttribute(key: String, value: String) = Unit
     override fun setLongAttribute(key: String, value: Long) = Unit

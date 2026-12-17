@@ -11,7 +11,6 @@ import cloud.mallne.dicentra.aviator.orchestration.plugin.OrchestrationStage
 import io.opentelemetry.kotlin.ExperimentalApi
 import io.opentelemetry.kotlin.OpenTelemetry
 import io.opentelemetry.kotlin.config.ConfigProvider
-import io.opentelemetry.kotlin.factory.ContextFactory
 import io.opentelemetry.kotlin.logging.LoggerProvider
 import io.opentelemetry.kotlin.metrics.MeterProvider
 import io.opentelemetry.kotlin.propagation.TextMapPropagator
@@ -41,7 +40,8 @@ class OpenTelemetryUniformPluginTest {
                             name: String,
                             parentContext: io.opentelemetry.kotlin.context.Context?,
                             spanKind: io.opentelemetry.kotlin.tracing.SpanKind,
-                            startTimestamp: Long?,
+                            startTimestamp: Long,
+                            spanType: String?,
                             action: (io.opentelemetry.kotlin.tracing.SpanCreationAction.() -> Unit)?,
                         ): io.opentelemetry.kotlin.tracing.Span = error("span not requested by installation")
                     }
@@ -50,7 +50,6 @@ class OpenTelemetryUniformPluginTest {
             override val loggerProvider: LoggerProvider get() = error("unused")
             override val meterProvider: MeterProvider get() = error("unused")
             override val configProvider: ConfigProvider get() = error("unused")
-            override val context: ContextFactory get() = error("unused")
             override val propagator: TextMapPropagator get() = error("unused")
         }
 
@@ -62,7 +61,7 @@ class OpenTelemetryUniformPluginTest {
         assertIs<DelegationAviatorPluginInstance>(plugin)
         assertIs<PluginScopeProvider>(plugin)
         assertIs<OrchestrationPluginInstance>(plugin)
-        assertEquals("io.opentelemetry.aviator.orchestration", tracerName)
+        assertEquals(null, tracerName)
         assertEquals(
             setOf(
                 OrchestrationStage.PREPARE,

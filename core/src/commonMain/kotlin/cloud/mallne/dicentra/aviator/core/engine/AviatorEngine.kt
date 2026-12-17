@@ -4,6 +4,7 @@ import cloud.mallne.dicentra.aviator.core.plugins.AviatorPluginRegistry
 import cloud.mallne.dicentra.aviator.core.plugins.EngineInvocationContext
 import cloud.mallne.dicentra.aviator.core.plugins.DelegationInvocationContext
 import cloud.mallne.dicentra.aviator.core.plugins.AviatorPluginSnapshot
+import cloud.mallne.dicentra.aviator.core.execution.logging.AviatorLogger
 import cloud.mallne.dicentra.aviator.model.ServiceLocator
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -19,6 +20,7 @@ internal class BuiltInAviatorEngine(
     private val authorization: EngineDefinitionAuthorization = EngineDefinitionAuthorization.DenyAll,
     private val outboundTargetPolicy: OutboundTargetPolicy,
     private val plugins: AviatorPluginRegistry = AviatorPluginRegistry.Empty,
+    private val logger: AviatorLogger? = null,
 ) : AviatorEngine {
     override suspend fun <I : Any, O : Any> invoke(
         locator: ServiceLocator,
@@ -59,7 +61,14 @@ internal class BuiltInAviatorEngine(
         definition: ExecutableDefinition,
     ): Result<O>? {
         val snapshot = plugins.invocationPlugins(locator, definition.pluginConfiguration)
-        val pluginContext = EnginePluginContext(locator, definition, input)
+        val pluginContext = EnginePluginContext(locator, definition, input).apply {
+            this.logger = this@BuiltInAviatorEngine.logger
+            isLoggingSuppressed = { tag ->
+                snapshot.enginePlugins.any { tag in it.configurationBundle.silentLoggingTags } ||
+                    snapshot.clientPlugins.any { tag in it.configurationBundle.silentLoggingTags } ||
+                    snapshot.delegationPlugins.any { tag in it.configurationBundle.silentLoggingTags }
+            }
+        }
         for (plugin in snapshot.enginePlugins) {
             if (!plugin.accepts(pluginContext)) return null
         }

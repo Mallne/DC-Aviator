@@ -8,23 +8,40 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalApi::class)
 internal class OpenTelemetryEnginePluginExecutor(
-    config: OpenTelemetryPluginConfig,
+    private val config: OpenTelemetryPluginConfig,
 ) {
-    private val tracer = config.openTelemetry!!.tracerProvider.getTracer("io.opentelemetry.aviator.engine", "1.0.0")
+    private val tracer by lazy {
+        config.openTelemetry!!.tracerProvider.getTracer("io.opentelemetry.aviator.engine", "1.0.0")
+    }
 
     suspend fun <I : Any, O : Any> execute(
         context: EnginePluginContext<I>,
         proceed: suspend () -> Result<O>,
     ): Result<O> {
-        val span = tracer.startSpan(
-            name = "${context.definition.delegation} ${context.locator}",
-            spanKind = SpanKind.INTERNAL,
-        ) {
-            setStringAttribute("aviator.service", context.locator.toString())
-            setStringAttribute("aviator.template", context.definition.delegation)
+        val reportFailure: (Throwable) -> Unit = { failure ->
+            try {
+                context.log("otel") { warn("OpenTelemetry engine instrumentation failed", failure) }
+            } catch (_: Throwable) {
+                // A failing logger must not disrupt engine execution.
+            }
+        }
+        val span = try {
+            tracer.startSpan(
+                name = "${context.definition.delegation} ${context.locator}",
+                spanKind = SpanKind.INTERNAL,
+            ) {
+                setStringAttribute("aviator.service", context.locator.toString())
+                setStringAttribute("aviator.template", context.definition.delegation)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            reportFailure(failure)
+            return proceed()
         }
         return try {
-            proceed().also { result ->
+            val result = proceed()
+            safelyRunTelemetry(reportFailure) {
                 val failure = result.exceptionOrNull()
                 if (failure == null) {
                     span.setStatus(StatusData.Ok)
@@ -34,16 +51,19 @@ internal class OpenTelemetryEnginePluginExecutor(
                     span.setStatus(StatusData.Error("Engine invocation failed"))
                 }
             }
+            result
         } catch (cancelled: CancellationException) {
-            span.setStringAttribute("aviator.outcome", "cancelled")
+            safelyRunTelemetry(reportFailure) { span.setStringAttribute("aviator.outcome", "cancelled") }
             throw cancelled
         } catch (failure: Throwable) {
-            span.setStringAttribute("aviator.outcome", "failed")
-            span.setStringAttribute("error.type", failure::class.simpleName ?: "Throwable")
-            span.setStatus(StatusData.Error("Engine invocation failed"))
+            safelyRunTelemetry(reportFailure) {
+                span.setStringAttribute("aviator.outcome", "failed")
+                span.setStringAttribute("error.type", failure::class.simpleName ?: "Throwable")
+                span.setStatus(StatusData.Error("Engine invocation failed"))
+            }
             throw failure
         } finally {
-            span.end()
+            safelyRunTelemetry(reportFailure) { span.end() }
         }
     }
 }

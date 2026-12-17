@@ -4,6 +4,7 @@ import cloud.mallne.dicentra.aviator.core.engine.*
 import cloud.mallne.dicentra.aviator.core.plugins.*
 import cloud.mallne.dicentra.aviator.core.engine.OutboundTargetPolicy
 import cloud.mallne.dicentra.aviator.core.NoBody
+import cloud.mallne.dicentra.aviator.core.execution.logging.AviatorLogger
 import kotlinx.serialization.Serializable
 import cloud.mallne.dicentra.aviator.model.ServiceLocator
 import cloud.mallne.dicentra.aviator.koas.typed.routes
@@ -17,6 +18,57 @@ class EngineTest {
 
     @Serializable
     private data class AuthorizationBody(val account: String)
+
+    @Test
+    fun enginePluginLogsThroughHostLoggerAndRespectsSuppression() = runTest {
+        val messages = mutableListOf<String>()
+        val logger = object : AviatorLogger {
+            override fun warn(message: String, metadata: Map<String, String>) { messages += message }
+            override fun warn(message: String, cause: Throwable, metadata: Map<String, String>) = warn(message, metadata)
+            override fun error(message: String, metadata: Map<String, String>) = Unit
+            override fun error(message: String, cause: Throwable, metadata: Map<String, String>) = Unit
+            override fun info(message: String, metadata: Map<String, String>) = Unit
+            override fun info(message: String, cause: Throwable, metadata: Map<String, String>) = Unit
+            override fun debug(message: String, metadata: Map<String, String>) = Unit
+            override fun debug(message: String, cause: Throwable, metadata: Map<String, String>) = Unit
+            override fun trace(message: String, metadata: Map<String, String>) = Unit
+            override fun trace(message: String, cause: Throwable, metadata: Map<String, String>) = Unit
+        }
+        val config = object : AviatorPluginConfigScope {
+            override var serviceFilter = mutableListOf<ServiceLocator>()
+            override val silentLoggingTags = mutableListOf<String>()
+        }
+        val plugin = object : EngineAviatorPluginInstance {
+            override val identity = "logging-test"
+            override val configurationBundle = config
+            override suspend fun <I : Any, O : Any> execute(
+                context: EnginePluginContext<I>,
+                proceed: suspend () -> Result<O>,
+            ): Result<O> {
+                context.log("otel") { warn("telemetry failed") }
+                return proceed()
+            }
+        }
+        val template = object : EngineTemplate<String, String> {
+            override val identity = "test"
+            override suspend fun execute(
+                definition: ExecutableDefinition, input: String, context: EngineInvocationContext,
+            ) = Result.success(input)
+        }
+        val engine = AviatorEngine(
+            InMemoryDefinitionCoordinator(listOf(TestDefinition(locator, "one"))),
+            EngineDefinitionAuthorization { EngineAuthorizationDecision.Allowed },
+            OutboundTargetPolicy { _, _, _ -> null },
+            DefaultAviatorPluginRegistry(engine = listOf(EnginePluginRegistration(plugin, PluginActivation.PASSIVE))),
+            logger,
+        )
+
+        assertEquals("input", engine.invoke(locator, template, "input").single().result.getOrThrow())
+        assertEquals(listOf("telemetry failed"), messages)
+        config.silentLoggingTags.add("otel")
+        engine.invoke(locator, template, "input")
+        assertEquals(listOf("telemetry failed"), messages)
+    }
 
     @Test
     fun enginePluginFiltersByInvocationInputBeforeAuthorization() = runTest {

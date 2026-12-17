@@ -5,6 +5,7 @@ import cloud.mallne.dicentra.aviator.model.ServiceLocator
 import cloud.mallne.dicentra.aviator.core.plugins.EngineInvocationContext
 import cloud.mallne.dicentra.aviator.core.plugins.EngineAuthorizationPlugin
 import cloud.mallne.dicentra.aviator.core.plugins.AviatorPluginRegistry
+import cloud.mallne.dicentra.aviator.core.execution.logging.AviatorLogger
 
 interface EngineTemplate<in I : Any, O : Any> {
     val identity: String
@@ -47,7 +48,8 @@ interface AviatorEngine {
             authorization: EngineDefinitionAuthorization = EngineDefinitionAuthorization.DenyAll,
             outboundTargetPolicy: OutboundTargetPolicy,
             plugins: AviatorPluginRegistry = AviatorPluginRegistry.Empty,
-        ): AviatorEngine = BuiltInAviatorEngine(coordinator, authorization, outboundTargetPolicy, plugins)
+            logger: AviatorLogger? = null,
+        ): AviatorEngine = BuiltInAviatorEngine(coordinator, authorization, outboundTargetPolicy, plugins, logger)
     }
 
     /** [selectDefinition] is a hard targeting restriction, applied before plugins and authorization. */

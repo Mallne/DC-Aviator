@@ -126,10 +126,21 @@ private fun orchestrationConfiguration(
 private fun openTelemetryOrchestrationExecutor(
     config: OpenTelemetryPluginConfig,
 ) = object : OrchestrationPluginExecutor {
-    private val tracer = config.openTelemetry!!.tracerProvider
+    private val tracer by lazy { config.openTelemetry!!.tracerProvider
         .getTracer("io.opentelemetry.aviator.orchestration", "1.0.0")
+    }
 
     override suspend fun execute(context: OrchestrationStageContext) {
+        safelyRunTelemetry(onFailure = { failure ->
+            try {
+                context.log("otel") { warn("OpenTelemetry orchestration failed", failure) }
+            } catch (_: Throwable) {
+                // A failing logger must not disrupt orchestration.
+            }
+        }) { executeWithTelemetry(context) }
+    }
+
+    private suspend fun executeWithTelemetry(context: OrchestrationStageContext) {
         val spanKey = when (context.lifecycleScope) {
             OrchestrationLifecycleScope.RUN -> RUN_SPAN_KEY
             OrchestrationLifecycleScope.BINDING -> BINDING_SPAN_KEY
