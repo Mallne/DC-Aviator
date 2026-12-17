@@ -1,14 +1,11 @@
-@file:OptIn(ExperimentalJsExport::class)
-
 package cloud.mallne.dicentra.aviator.plugin.adapter.json
 
 import cloud.mallne.dicentra.aviator.core.AviatorServiceDataHolder
 import cloud.mallne.dicentra.aviator.core.plugins.UniformAviatorPlugin
 import cloud.mallne.dicentra.aviator.core.plugins.UniformAviatorPluginInstance
 import cloud.mallne.dicentra.aviator.core.plugins.AviatorJsExport
+import cloud.mallne.dicentra.aviator.core.plugins.AviatorExportIgnore
 import kotlinx.serialization.json.Json
-import kotlin.js.ExperimentalJsExport
-import kotlin.js.JsExport
 
 @AviatorJsExport
 object JsonAdapter :
@@ -20,7 +17,7 @@ object JsonAdapter :
         return JsonAdapterPluginInstance(pluginConfig)
     }
 
-    @JsExport.Ignore
+    @AviatorExportIgnore
     val <T : AviatorServiceDataHolder> T.json: Json
         get() = serializers.find { it is Json } as? Json ?: Json
 }

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalJsExport::class)
-
 package cloud.mallne.dicentra.aviator.plugin.weaver
 
 import cloud.mallne.dicentra.aviator.core.AviatorServiceDataHolder.Companion.json
@@ -15,7 +13,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlin.js.ExperimentalJsExport
 
 @AviatorJsExport
 object WeaverPlugin : AviatorPlugin<WeaverPluginConfig> {

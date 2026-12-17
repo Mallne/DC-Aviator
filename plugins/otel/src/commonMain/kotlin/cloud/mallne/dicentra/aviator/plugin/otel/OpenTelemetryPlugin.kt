@@ -1,14 +1,11 @@
-@file:OptIn(ExperimentalJsExport::class)
-
 package cloud.mallne.dicentra.aviator.plugin.otel
 
+import cloud.mallne.dicentra.aviator.core.plugins.AviatorJsExport
 import cloud.mallne.dicentra.aviator.core.plugins.UniformAviatorPlugin
 import io.opentelemetry.kotlin.ExperimentalApi
-import kotlin.js.ExperimentalJsExport
-import kotlin.js.JsExport
 
 @OptIn(ExperimentalApi::class)
-@JsExport
+@AviatorJsExport
 object OpenTelemetryPlugin : UniformAviatorPlugin<OpenTelemetryPluginConfig> {
     override val identity: String = "DC-AV-OpenTelemetry"
 

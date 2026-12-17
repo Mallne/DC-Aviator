@@ -1,10 +1,9 @@
-@file:OptIn(ExperimentalJsExport::class)
-
 package cloud.mallne.dicentra.aviator.plugin.synapse
 
 import cloud.mallne.dicentra.aviator.core.AviatorServiceDataHolder.Companion.json
 import cloud.mallne.dicentra.aviator.core.execution.AviatorExecutionStages
 import cloud.mallne.dicentra.aviator.core.io.RawRequestBody
+import cloud.mallne.dicentra.aviator.core.plugins.AviatorJsExport
 import cloud.mallne.dicentra.aviator.core.plugins.AviatorPlugin
 import cloud.mallne.dicentra.aviator.core.plugins.AviatorPluginInstance
 import cloud.mallne.dicentra.aviator.core.plugins.PluginStagedExecutorBuilder
@@ -13,13 +12,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 import kotlin.io.encoding.Base64
-import kotlin.js.ExperimentalJsExport
-import kotlin.js.JsExport
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-@JsExport
+@AviatorJsExport
 object SynapsePlugin : AviatorPlugin<SynapsePluginConfig> {
     override val identity: String = "DC-AVSyn"
     override fun install(config: SynapsePluginConfig.() -> Unit): AviatorPluginInstance {
